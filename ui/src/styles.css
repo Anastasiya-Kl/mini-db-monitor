@@ -1,0 +1,1316 @@
+/* One stylesheet, no framework. Light by default, dark when the OS asks for it (night shifts).
+   Tokens: neutral greys, ONE accent (blue, for interaction), semantic colours only for status and severity.
+   Every text colour below meets WCAG 4.5:1 on the surfaces it is used on (checked with a script). */
+
+:root {
+  color-scheme: light dark;
+  --page: #f3f5f8; /* page background */
+  --surface: #ffffff; /* cards */
+  --sunken: #f6f8fa; /* table header, SQL box, tiles */
+  --border: #e3e7ec;
+  --border-strong: #cfd5dc;
+  --fg: #1b1f24;
+  --muted: #59636e;
+  --accent: #0b5cad;
+  --accent-tint: rgba(11, 92, 173, 0.1);
+  --ok: #116329; /* ≥ 4.5:1 on --ok-bg (the pill) */
+  --ok-bg: #e6f4ea;
+  --warn: #8a5a00;
+  --warn-bg: #fff4d6;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --danger-border: #f2b8b1;
+  --bar: #8fa6bf; /* calls bars: thin (one poll interval wide), so darker than an area fill would be */
+  /* Soft, wide shadow for the white cards (light, airy); borders stay subtle. */
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px rgba(16, 24, 40, 0.06);
+  --radius: 16px; /* cards */
+  --radius-md: 12px; /* boxes inside cards: code box, tiles group, chart card, notes */
+  --radius-sm: 8px; /* pills of SQL, buttons, segmented control */
+  /* spacing scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* system fonts only, no web fonts */
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums; /* every number on the page: digits line up and don't jiggle while ticking */
+  background: var(--page);
+  color: var(--fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d1117;
+    --surface: #161b22;
+    --sunken: #11161d;
+    --border: #2a313a;
+    --border-strong: #3a434e;
+    --fg: #e6edf3;
+    --muted: #9aa5b1;
+    --accent: #6cb6ff;
+    --accent-tint: rgba(108, 182, 255, 0.14);
+    --ok: #4ac26b;
+    --ok-bg: #12261a;
+    --warn: #e3b341;
+    --warn-bg: #2b2312;
+    --danger: #ff8a80;
+    --danger-bg: #3a1618;
+    --danger-border: #7a2a2e;
+    --bar: #5b7590;
+    --shadow: none; /* shadows don't read on dark backgrounds; borders do the work */
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s6) var(--s6);
+}
+
+/* White cards: the header, the KPI tiles, the table and the detail. No overflow on purpose: an overflow other
+   than visible would become the sticky table header's scroll container, and the header would stop sticking. */
+.card {
+  margin: 0 0 var(--s5);
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 700px) {
+  .app {
+    padding: var(--s4);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* aria-disabled (not disabled): the button keeps keyboard focus while busy. */
+button[aria-disabled='true'] {
+  cursor: progress;
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0.45rem 0.95rem;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.spinner {
+  box-sizing: border-box; /* the border is inside the 0.8rem, so it fits its slot */
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* One fixed box for the idle icon and the spinner: the Refresh button keeps its width when a refresh starts. */
+.refresh-icon-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* After a heading's text (the chart's refresh indicator). */
+.spinner-inline {
+  display: inline-block;
+  margin-left: var(--s2);
+  vertical-align: -0.05em;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none; /* a static ring still says "busy" */
+  }
+}
+
+/* ---- Skeletons (first load only; later refreshes keep the old data and show a spinner) ---- */
+
+.skeleton {
+  background: linear-gradient(90deg, var(--border) 25%, var(--sunken) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none; /* a plain grey block, no shimmer */
+    background: var(--border);
+  }
+}
+
+/* A text-sized bar that sits inside a line box, so the line keeps its normal height. */
+.skeleton-text {
+  display: inline-block;
+  height: 0.75em;
+  vertical-align: middle;
+}
+
+/* The SQL pill's placeholder: exactly the pill's height (see .sql-pill), so skeleton rows match real rows. */
+.skeleton-pill {
+  display: inline-block;
+  height: 1.45rem;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-block {
+  display: block;
+  border-radius: var(--radius-sm);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  color: var(--accent);
+}
+
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* ---- Header ---- */
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4) var(--s5);
+  padding: var(--s5) var(--s6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+/* The "db" badge: a tinted square with the accent colour (decorative, aria-hidden). */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Title and collector pill on one line (left block): the pill's ticking text moves nothing else. */
+.title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+/* Right side of the header, one row: "updated …", auto-refresh, Refresh (wraps on narrow screens). */
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+
+/* A fixed-width slot that fits the longest text ("Auto-refresh paused · updated 59 min ago"), right-aligned next
+   to the toggle: when the text changes, neither the toggle nor the Refresh button moves. */
+.updated-text {
+  display: inline-block;
+  min-width: 19.5rem;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .updated-text {
+    min-width: 0; /* the header wraps anyway on narrow screens */
+    text-align: left;
+  }
+}
+
+/* Collector status pill: colour AND text, never colour alone. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill-ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.pill-down {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.pill-neutral {
+  color: var(--muted);
+  background: var(--sunken);
+  border-color: var(--border);
+}
+
+/* Before the first status answer: the pill's shape, no colour. The hidden copy of a real pill's text sizes it. */
+.pill-skeleton {
+  border-radius: 999px;
+}
+
+.pill-skeleton-sizer {
+  visibility: hidden;
+}
+
+.refresh-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+/* Switch: a real checkbox (role="switch"), drawn as a track with a thumb; it keeps its own focus ring.
+   The text sits before the switch. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--muted);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  width: 2.1rem;
+  height: 1.2rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch input::before {
+  content: '';
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  transform: translateX(0.9rem);
+}
+
+.switch input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch input,
+  .switch input::before {
+    transition: none;
+  }
+}
+
+/* ---- Status banners and notes (below the header) ---- */
+
+.status {
+  margin: 0 0 var(--s4);
+}
+
+.status:empty {
+  display: none;
+}
+
+.banner {
+  padding: var(--s4) var(--s5);
+  border-radius: var(--radius-md);
+  border: 1px solid;
+}
+
+.banner-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+/* Calm notes ("not in this list", "numbers are from when you selected", baseline/reset): grey, not yellow. */
+.note {
+  margin: var(--s3) 0 0;
+  padding: var(--s3) var(--s4);
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* Errors: soft red box; the title in red, the real error text in small monospace, Retry on the right. */
+.error-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: 0 0 var(--s4);
+  padding: var(--s4) var(--s5);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+}
+
+.error-state p {
+  margin: 0;
+}
+
+.error-state-body {
+  min-width: 0;
+}
+
+.error-state-title {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* The human line ("Network error: can't reach Supabase") between the title and the raw text. */
+.error-state .error-state-human {
+  margin-top: var(--s1);
+  color: var(--fg);
+}
+
+/* A failed status refresh (the status area keeps the last known state): one line, the raw error under it. */
+.status-error-line,
+.status-error-detail {
+  margin: 0;
+}
+
+.status-error-detail {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.status-error-detail code {
+  font-size: 0.85rem;
+}
+
+.error-state .error-state-message {
+  margin-top: var(--s1);
+  overflow-wrap: anywhere;
+}
+
+.error-state-message code {
+  font-size: 0.8rem;
+}
+
+.error-state .error-state-hint {
+  margin-top: var(--s1);
+  font-size: 0.85rem;
+}
+
+.error-state button {
+  flex-shrink: 0;
+}
+
+/* Empty states: a small grey dash badge and calm muted text. */
+.soft-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s5) var(--s4);
+}
+
+.soft-note p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.soft-note strong {
+  color: var(--fg);
+}
+
+.soft-note-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+/* ---- Overview: heading with the window selector, KPI tiles ---- */
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
+  margin: var(--s5) 0 var(--s4);
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.tiles {
+  display: grid;
+  gap: var(--s4);
+  margin: 0 0 var(--s5);
+}
+
+.tile dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.tile dd {
+  margin: 0;
+}
+
+.tile-value {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Units next to big numbers: smaller and muted ("119 ms"). In a red mean they stay red. */
+.tile-value .unit {
+  font-size: 0.62em;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tile-value .sev-very-slow .unit {
+  color: inherit;
+}
+
+.tile-hint {
+  min-height: 1.35rem; /* reserved even without a hint, so tiles in a row have one height */
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* KPI tiles: three white cards in one row. */
+.kpi-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Lower tiles, so the table starts higher. */
+.kpi-tiles .tile {
+  padding: var(--s3) var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.kpi-tiles .tile-value {
+  height: 2.3rem; /* fixed: the skeleton bar and the real number take the same height */
+  line-height: 2.3rem;
+  font-size: 1.75rem;
+}
+
+/* The top statement's SQL under its share: one line of monospace, cut with an ellipsis (full SQL in the tooltip). */
+.tile-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-sql {
+  font-size: 0.82rem;
+  color: var(--fg);
+}
+
+/* Detail tiles: one compact strip, four cells divided by thin lines; label above in small muted text. */
+.detail-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: var(--s3) 0 0;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.detail-tiles .tile {
+  padding: var(--s2) var(--s4);
+}
+
+.detail-tiles .tile dt {
+  font-size: 0.8rem;
+}
+
+.detail-tiles .tile + .tile {
+  border-left: 1px solid var(--border);
+}
+
+.detail-tiles .tile-value {
+  margin-top: 2px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.detail-tiles .tile-hint {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .kpi-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-tiles .tile:nth-child(3) {
+    border-left: none;
+  }
+
+  .detail-tiles .tile:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.placeholder {
+  margin: var(--s3) 0 0;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.88em;
+}
+
+.config-error {
+  padding-top: 2rem;
+}
+
+.config-error h1 {
+  margin-top: 0;
+  font-size: 1.2rem;
+}
+
+/* ---- Top queries table ---- */
+
+.card-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.card-heading h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.card-heading-aside {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Full width, never a horizontal scrollbar: fixed layout, the query column takes what the fixed columns leave. */
+.top-queries {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.col-rank {
+  width: 3.25rem;
+}
+.col-calls {
+  width: 6.5rem;
+}
+.col-time {
+  width: 8rem;
+}
+.col-share {
+  width: 13rem;
+}
+
+.top-queries th,
+.top-queries td {
+  padding: 0 var(--s3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap; /* numbers and units are never wrapped or cut */
+}
+
+/* ONE row height for real and skeleton rows: two fixed-height lines (.query-line 1.6rem + .row-meta 1.3rem) fit
+   inside it. */
+.top-queries td {
+  height: 3.75rem;
+  vertical-align: middle;
+}
+
+/* Sticky column names while the PAGE scrolls (there is no inner scroll container). With border-collapse the
+   bottom border doesn't travel with a sticky cell, so an inset shadow draws it instead; the background is opaque. */
+.top-queries thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 2.6rem;
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: normal; /* safety net: a header that doesn't fit wraps to two lines (fits the 2.6rem) instead of
+                          spilling into the next column */
+  color: var(--muted);
+  border-bottom: none;
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+
+/* The footer line under the table: what the list is, plus the keyboard and colour hints. */
+.top-queries caption.table-footer {
+  caption-side: bottom;
+  padding-top: var(--s4);
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.top-queries .num {
+  text-align: right;
+}
+
+.top-queries .rank {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* Query cell, line 1: tag + SQL on a soft grey monospace pill, cut with an ellipsis (full SQL in its tooltip). */
+.top-queries td.query-cell {
+  overflow: hidden;
+}
+
+.query-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 1.6rem;
+  min-width: 0;
+}
+
+/* Only the soft background, no border. */
+.sql-pill {
+  min-width: 0;
+  height: 1.45rem;
+  line-height: 1.45rem;
+  padding: 0 0.55rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--sunken);
+  border-radius: var(--radius-sm);
+}
+
+/* Line 2: "postgres · last seen 38 s ago". */
+.row-meta {
+  height: 1.3rem;
+  line-height: 1.3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.top-queries tbody tr {
+  cursor: pointer;
+}
+
+.top-queries tbody tr:hover {
+  background: var(--sunken);
+}
+
+/* A re-sort in flight: the current rows stay, dimmed by COLOUR: all text muted (red means and DDL tags too), the
+   share bars faded. Opacity would fade text and background together and drop below 4.5:1; muted text keeps
+   ≥ 5.2:1 on every row background in both themes. Only colours change, so nothing changes size. The selection
+   bar and focus ring keep the accent, so both stay visible. */
+.top-queries tbody.resorting,
+.top-queries tbody.resorting * {
+  color: var(--muted);
+  transition: color 0.15s;
+}
+
+.top-queries tbody.resorting .share-bar {
+  opacity: 0.35; /* decorative (aria-hidden); the percent next to it carries the value */
+  transition: opacity 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-queries tbody.resorting,
+  .top-queries tbody.resorting * {
+    transition: none;
+  }
+}
+
+/* Skeleton rows are not rows you can pick. */
+.top-queries tbody tr.skeleton-row {
+  cursor: default;
+}
+
+.top-queries tbody tr.skeleton-row:hover {
+  background: none;
+}
+
+/* SELECTED: tinted row + a solid accent bar on the left. FOCUS: a ring around the row. Different shapes, so both
+   can be seen at once (focus moves with the arrows, selection only changes on Enter/click). The bar is drawn on the
+   first cell: box-shadow on a <tr> is not reliable across browsers. */
+.top-queries tbody tr.selected {
+  background: var(--accent-tint);
+}
+
+.top-queries tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.top-queries tbody tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 2px;
+}
+
+/* Session statements (BEGIN, SET, …): muted text, not opacity, so contrast stays above 4.5:1. */
+.top-queries tbody tr.kind-session .sql-pill {
+  color: var(--muted);
+}
+
+.tag {
+  flex-shrink: 0; /* stays whole when the SQL next to it is cut */
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.35;
+  vertical-align: 0.1em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.tag-session {
+  color: var(--muted);
+  border-color: var(--border-strong);
+}
+
+/* DDL is tagged loudly and NOT muted: a schema change can be the cause of a regression. */
+.tag-ddl {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-color: currentColor;
+}
+
+/* Mean time from 1 s: red AND bold, plus screen-reader text (colour is never the only signal). */
+.sev-very-slow {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+button.sort {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 600;
+  color: inherit;
+}
+
+.top-queries th[aria-sort] {
+  color: var(--fg);
+}
+
+.sort-indicator {
+  margin-left: 0.3em;
+  color: var(--accent);
+}
+
+/* The faint ↕ on sortable columns that are not the current sort. */
+.sort-indicator-idle {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Share: a thin bar that takes the free width, and the percent at a fixed width on its right. */
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.share-track {
+  flex: 1;
+  min-width: 2rem;
+  height: 6px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.share-bar {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.share-value {
+  min-width: 3.6em;
+  text-align: right;
+}
+
+/* Narrow windows: the fixed columns give way so the Query column keeps ~300 px. ≤ 1000 px: share percent only;
+   ≤ 900 px: tighter number columns; ≤ 840 px: no rank and share columns. */
+/* Before the media query, so the query's display: inline wins. */
+.th-short {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .col-share {
+    width: 5rem;
+  }
+
+  .share-track {
+    display: none;
+  }
+
+  /* "Share of DB time" doesn't fit 5rem: show "Share"; the full name stays for screen readers and in the tooltip. */
+  .th-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .th-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 900px) {
+  .col-rank {
+    width: 2.5rem;
+  }
+
+  .col-calls {
+    width: 5.5rem;
+  }
+
+  .col-time {
+    width: 7rem;
+  }
+
+  .top-queries th,
+  .top-queries td {
+    padding: 0 var(--s2);
+  }
+}
+
+@media (max-width: 840px) {
+  /* Hide a column with width 0, never display: none on its cells: that takes a cell out of the table grid and the
+     cells after it shift into the wrong columns. visibility: hidden also hides it from screen readers; each
+     statement's share stays in the detail tiles. */
+  .col-rank,
+  .col-share {
+    width: 0;
+  }
+
+  .top-queries .rank,
+  .top-queries .share-cell {
+    visibility: hidden;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  /* The selected row's accent bar moves to the query cell, now the first visible one. */
+  .top-queries tbody tr.selected td.query-cell {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .card {
+    padding: var(--s4);
+  }
+}
+
+/* ---- Query detail + chart ---- */
+
+/* Compact: the whole detail (one-line SQL) is ~500 px, so it fits a ~680 px tall laptop screen. */
+.detail-panel {
+  padding: var(--s4) var(--s5);
+}
+
+/* One line: "Query detail" left, the badge right. */
+.detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+}
+
+.detail-heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+/* Badge and the "Clear" text button, on the right of the heading. */
+.detail-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.detail-heading-actions button.link {
+  font-size: 0.9rem;
+}
+
+/* Focused only by "Clear" when the list is empty (programmatic focus, tabIndex -1): no ring for a heading. */
+#top-queries-heading:focus {
+  outline: none;
+}
+
+/* "High mean latency": a soft red badge; text, so it is never colour alone. */
+.badge {
+  flex-shrink: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+/* The full SQL: a LIGHT code box (very light grey, dark text, subtle border), never truncated, line breaks kept;
+   the copy icon sits in its top-right corner (the right padding keeps the text clear of it), and the identity line
+   ("postgres · queryid …") is the box's small muted footer. */
+.sql-block {
+  position: relative;
+  padding: var(--s3) 3.25rem var(--s3) var(--s4);
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.sql-full {
+  margin: 0;
+  white-space: pre-wrap; /* long SQL wraps instead of scrolling sideways; its own line breaks are kept */
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.sql-actions {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.sql-actions .icon-button {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+
+/* "postgres · queryid 9059851551211637582": muted; a 20-digit queryid wraps instead of overflowing. */
+.sql-meta {
+  margin: var(--s1) 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.sql-meta code {
+  font-size: 1em;
+}
+
+/* The chart sits directly in the detail card (no nested card): one heading row, title + subtitle left, legend
+   right. */
+.chart-section {
+  margin-top: var(--s4);
+}
+
+.chart-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+}
+
+.chart-title h3 {
+  display: inline;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.chart-subtitle {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chart-legend {
+  display: flex;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* Legend swatches drawn like the series: a line with a dot, and a bar. */
+.legend-line {
+  position: relative;
+  display: inline-block;
+  width: 1.4rem;
+  height: 2px;
+  background: var(--accent);
+}
+
+.legend-line::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.legend-bar {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--bar);
+}
+
+/* The scroll target on selection: a little air above the detail's top edge. Nothing sticky sits above it (the
+   table's sticky header only sticks inside the table, which has scrolled away by then); a sticky page header
+   would have to add its height here. */
+.card.detail-panel {
+  scroll-margin-top: var(--s4);
+}
+
+.chart-area {
+  margin-top: var(--s2);
+}
+
+.chart {
+  margin: 0;
+}
+
+/* The tooltip looks like the cards. */
+.chart-tooltip {
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.12);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+/* ---- Window selector (segmented control) ---- */
+
+/* Native radios, styled as a segmented control: a grey track, the chosen option a white "thumb" with accent text.
+   The inputs stay in the accessibility tree and keyboard order. */
+.window-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--sunken);
+}
+
+.window-selector label {
+  position: relative;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.window-selector input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.window-selector label:has(input:checked) {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+}
+
+.window-selector label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
